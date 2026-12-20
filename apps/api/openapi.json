@@ -1,6 +1,37 @@
 {
   "components": {
     "schemas": {
+      "CustomProviderCreate": {
+        "properties": {
+          "api_key": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Api Key",
+            "type": "string"
+          },
+          "base_url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Base Url",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "openai_compatible",
+              "anthropic_compatible"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "api_key",
+          "base_url"
+        ],
+        "title": "CustomProviderCreate",
+        "type": "object"
+      },
       "DecisionRequest": {
         "properties": {
           "decision": {
@@ -169,6 +200,16 @@
             "title": "Content",
             "type": "string"
           },
+          "credential": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomProviderCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "template": {
             "enum": [
               "general",
@@ -196,6 +237,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "credential_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Id"
           },
           "id": {
             "format": "uuid",
@@ -248,6 +301,7 @@
           "template",
           "content",
           "status",
+          "credential_id",
           "report",
           "transcript",
           "created_at",

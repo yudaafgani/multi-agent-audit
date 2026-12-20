@@ -5,6 +5,24 @@ export type ClientOptions = {
 };
 
 /**
+ * CustomProviderCreate
+ */
+export type CustomProviderCreate = {
+    /**
+     * Api Key
+     */
+    api_key: string;
+    /**
+     * Base Url
+     */
+    base_url: string;
+    /**
+     * Provider
+     */
+    provider: 'openai_compatible' | 'anthropic_compatible';
+};
+
+/**
  * DecisionRequest
  */
 export type DecisionRequest = {
@@ -104,6 +122,7 @@ export type RunCreate = {
      * Content
      */
     content: string;
+    credential?: CustomProviderCreate | null;
     /**
      * Template
      */
@@ -122,6 +141,10 @@ export type RunResponse = {
      * Created At
      */
     created_at: string;
+    /**
+     * Credential Id
+     */
+    credential_id: string | null;
     /**
      * Id
      */

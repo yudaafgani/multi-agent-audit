@@ -35,6 +35,7 @@ class AuditOrchestration:
                 run_id=params.run_id,
                 template=params.template,
                 content=params.content,
+                credential_id=params.credential_id,
                 dry_run=params.dry_run,
             )
         )

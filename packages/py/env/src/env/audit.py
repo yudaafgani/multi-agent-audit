@@ -13,6 +13,8 @@ class Env(BaseEnv):
     anthropic_api_key: Annotated[str | None, WorkspaceSecret()] = None
     openai_base_url: str = "https://api.openai.com/v1"
     anthropic_base_url: str = "https://api.anthropic.com/v1"
+    audit_encryption_key: Annotated[str | None, WorkspaceSecret()] = None
+    allowed_base_urls: str = "https://api.openai.com/v1,https://api.anthropic.com/v1,https://api.mistral.ai"
 
 
 env = Env()
