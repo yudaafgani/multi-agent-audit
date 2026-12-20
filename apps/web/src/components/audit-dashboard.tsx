@@ -11,6 +11,11 @@ export function AuditDashboard() {
   const queryClient = useQueryClient();
   const [template, setTemplate] = useState<Template>("general");
   const [content, setContent] = useState("");
+  const [customProvider, setCustomProvider] = useState<"openai_compatible" | "anthropic_compatible">(
+    "openai_compatible",
+  );
+  const [customApiKey, setCustomApiKey] = useState("");
+  const [customBaseUrl, setCustomBaseUrl] = useState("https://api.openai.com/v1");
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
   const runsQuery = useQuery({ queryKey: ["runs"], queryFn: auditApi.listRuns });
@@ -39,6 +44,7 @@ export function AuditDashboard() {
     mutationFn: (body: RunCreate) => auditApi.createRun(body),
     onSuccess: (run) => {
       setContent("");
+      setCustomApiKey("");
       setSelectedRunId(run.id);
       invalidate();
     },
@@ -76,7 +82,10 @@ export function AuditDashboard() {
           className="mt-4 flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            createMutation.mutate({ template, content });
+            const credential = customApiKey.trim()
+              ? { provider: customProvider, api_key: customApiKey, base_url: customBaseUrl }
+              : undefined;
+            createMutation.mutate({ template, content, credential });
           }}
         >
           <select
@@ -88,6 +97,38 @@ export function AuditDashboard() {
             <option value="code_security">Code & security audit</option>
             <option value="document_process">Document & process audit</option>
           </select>
+          <div className="rounded border p-3">
+            <p className="text-sm font-medium">Custom provider key (optional)</p>
+            <p className="mt-1 text-xs text-gray-600">
+              Leave the API key empty to use workspace keys. A custom key is encrypted and used only for this run.
+            </p>
+            <select
+              value={customProvider}
+              onChange={(event) =>
+                setCustomProvider(event.target.value as "openai_compatible" | "anthropic_compatible")
+              }
+              className="mt-2 rounded border p-2"
+            >
+              <option value="openai_compatible">OpenAI-compatible</option>
+              <option value="anthropic_compatible">Anthropic-compatible</option>
+            </select>
+            <input
+              type="password"
+              value={customApiKey}
+              onChange={(event) => setCustomApiKey(event.target.value)}
+              placeholder="Custom API key"
+              autoComplete="off"
+              className="mt-2 w-full rounded border p-2"
+            />
+            <input
+              type="url"
+              value={customBaseUrl}
+              onChange={(event) => setCustomBaseUrl(event.target.value)}
+              required={Boolean(customApiKey)}
+              placeholder="https://provider.example/v1"
+              className="mt-2 w-full rounded border p-2"
+            />
+          </div>
           <textarea
             value={content}
             onChange={(event) => setContent(event.target.value)}

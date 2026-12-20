@@ -1,5 +1,5 @@
 import json
-import json
+import uuid
 from datetime import timedelta
 from typing import Any, Literal, TypeVar
 
@@ -134,7 +134,13 @@ def _parse_model(model: type[ModelT], text: str) -> ModelT:
         raise workflows.WorkflowError("invalid_model_json") from error
 
 
-async def _provider_chat(provider: str, messages: list[dict[str, str]]) -> str:
+async def _provider_chat(
+    provider: str,
+    messages: list[dict[str, str]],
+    *,
+    api_key: str | None = None,
+    base_url: str | None = None,
+) -> str:
     if provider == "mistral":
         from env.audit import env
         from mistralai.workflows.plugins.mistralai import get_mistral_client
@@ -148,12 +154,12 @@ async def _provider_chat(provider: str, messages: list[dict[str, str]]) -> str:
     from env.audit import env
 
     if provider == "openai":
-        api_key = env.openai_api_key
+        api_key = api_key or env.openai_api_key
         if not api_key:
             raise workflows.WorkflowError("openai_api_key_missing", non_retryable=True)
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
-                f"{env.openai_base_url.rstrip('/')}/chat/completions",
+                f"{(base_url or env.openai_base_url).rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 json={"model": env.openai_model, "messages": messages},
             )
@@ -169,7 +175,7 @@ async def _provider_chat(provider: str, messages: list[dict[str, str]]) -> str:
             raise workflows.WorkflowError("openai_invalid_response", non_retryable=True) from error
 
     if provider == "anthropic":
-        api_key = env.anthropic_api_key
+        api_key = api_key or env.anthropic_api_key
         if not api_key:
             raise workflows.WorkflowError("anthropic_api_key_missing", non_retryable=True)
         system = "\n".join(message["content"] for message in messages if message["role"] == "system")
@@ -180,7 +186,7 @@ async def _provider_chat(provider: str, messages: list[dict[str, str]]) -> str:
         ]
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
-                f"{env.anthropic_base_url.rstrip('/')}/messages",
+                f"{(base_url or env.anthropic_base_url).rstrip('/')}/messages",
                 headers={
                     "x-api-key": api_key,
                     "anthropic-version": "2023-06-01",
@@ -217,6 +223,27 @@ async def _embed(texts: list[str]) -> list[list[float]]:
     return [list(item.embedding) for item in response.data]
 
 
+async def _custom_credentials(credential_id: uuid.UUID | None, provider: str) -> tuple[str, str] | None:
+    if credential_id is None:
+        return None
+
+    from db import get_session_maker
+    from db.accessors.audit import get_provider_credential
+    from env.audit import env
+    from utils.audit_crypto import decrypt_api_key
+
+    async with get_session_maker()() as session:
+        credential = await get_provider_credential(session, credential_id)
+    if credential is None:
+        raise workflows.WorkflowError("credential_not_found", non_retryable=True)
+    if credential.provider != provider:
+        return None
+    kek = env.audit_encryption_key
+    if not kek:
+        raise workflows.WorkflowError("audit_encryption_key_missing", non_retryable=True)
+    return decrypt_api_key(credential.encrypted_key, kek), credential.base_url
+
+
 @workflows.activity(
     name="audit_begin_run",
     start_to_close_timeout=timedelta(minutes=2),
@@ -225,7 +252,11 @@ async def _embed(texts: list[str]) -> list[list[float]]:
 )
 async def begin_run(params: BeginRunInput) -> ContextBundle:
     if params.dry_run:
-        return ContextBundle(template=params.template, content=params.content)
+        return ContextBundle(
+            template=params.template,
+            content=params.content,
+            credential_id=params.credential_id,
+        )
 
     from db import get_session_maker
     from db.accessors.audit import get_run, similar_memories, similar_runs, approved_skills, update_run
@@ -243,6 +274,7 @@ async def begin_run(params: BeginRunInput) -> ContextBundle:
     return ContextBundle(
         template=params.template,
         content=params.content,
+        credential_id=params.credential_id or run.credential_id,
         memories=[MemoryContext(id=memory.id, kind=memory.kind, content=memory.content) for memory in memories],
         past_runs=[
             PastRunContext(id=run.id, template=run.template, report=run.report) for run in past_runs
@@ -308,7 +340,17 @@ async def run_agent(params: AgentInput) -> AgentOutput:
             )
         return AgentOutput(role=params.role, provider=params.provider, round=params.round, content=content)
 
-    content = await _provider_chat(params.provider, _agent_messages(params))
+    custom = await _custom_credentials(params.context.credential_id, params.provider)
+    if custom is None:
+        content = await _provider_chat(params.provider, _agent_messages(params))
+    else:
+        api_key, base_url = custom
+        content = await _provider_chat(
+            params.provider,
+            _agent_messages(params),
+            api_key=api_key,
+            base_url=base_url,
+        )
     return AgentOutput(role=params.role, provider=params.provider, round=params.round, content=content)
 
 

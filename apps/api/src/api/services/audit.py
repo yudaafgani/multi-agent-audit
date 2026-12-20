@@ -9,6 +9,7 @@ def run_response(run: AuditRun) -> RunResponse:
         template=run.template,
         content=run.content,
         status=run.status,
+        credential_id=run.credential_id,
         report=run.report,
         transcript=run.transcript,
         created_at=run.created_at,

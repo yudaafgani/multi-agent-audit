@@ -5,9 +5,16 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
+class CustomProviderCreate(BaseModel):
+    provider: Literal["openai_compatible", "anthropic_compatible"]
+    api_key: str = Field(min_length=1, max_length=4096)
+    base_url: str = Field(min_length=1, max_length=2000)
+
+
 class RunCreate(BaseModel):
     template: Literal["general", "code_security", "document_process"]
     content: str = Field(min_length=1, max_length=100000)
+    credential: CustomProviderCreate | None = None
 
 
 class DecisionRequest(BaseModel):
@@ -20,6 +27,7 @@ class RunResponse(BaseModel):
     template: str
     content: str
     status: str
+    credential_id: uuid.UUID | None
     report: dict[str, Any] | None
     transcript: list[dict[str, Any]] | None
     created_at: datetime

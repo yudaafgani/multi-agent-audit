@@ -4,11 +4,18 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from db.models.audit import AuditApproval, AuditMemory, AuditRun, AuditSkill
+from db.models.audit import AuditApproval, AuditMemory, AuditProviderCredential, AuditRun, AuditSkill
 
 
-async def create_run(session: AsyncSession, *, run_id: uuid.UUID, template: str, content: str) -> AuditRun:
-    run = AuditRun(id=run_id, template=template, content=content)
+async def create_run(
+    session: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    template: str,
+    content: str,
+    credential_id: uuid.UUID | None = None,
+) -> AuditRun:
+    run = AuditRun(id=run_id, template=template, content=content, credential_id=credential_id)
     session.add(run)
     await session.commit()
     await session.refresh(run)
@@ -165,3 +172,30 @@ async def add_approval(
     await session.commit()
     await session.refresh(approval)
     return approval
+
+
+async def create_provider_credential(
+    session: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    provider: str,
+    base_url: str,
+    encrypted_key: str,
+) -> AuditProviderCredential:
+    credential = AuditProviderCredential(
+        run_id=run_id,
+        provider=provider,
+        base_url=base_url,
+        encrypted_key=encrypted_key,
+    )
+    session.add(credential)
+    await session.commit()
+    await session.refresh(credential)
+    return credential
+
+
+async def get_provider_credential(
+    session: AsyncSession,
+    credential_id: uuid.UUID,
+) -> AuditProviderCredential | None:
+    return await session.get(AuditProviderCredential, credential_id)

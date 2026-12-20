@@ -27,6 +27,7 @@ class SkillContext(BaseModel):
 class ContextBundle(BaseModel):
     template: str
     content: str
+    credential_id: uuid.UUID | None = None
     memories: list[MemoryContext] = Field(default_factory=list)
     past_runs: list[PastRunContext] = Field(default_factory=list)
     skills: list[SkillContext] = Field(default_factory=list)
@@ -36,6 +37,7 @@ class BeginRunInput(BaseModel):
     run_id: uuid.UUID
     template: Literal["general", "code_security", "document_process"]
     content: str = Field(min_length=1, max_length=100000)
+    credential_id: uuid.UUID | None = None
     dry_run: bool = False
 
 
@@ -102,4 +104,5 @@ class AuditRunInput(BaseModel):
     run_id: uuid.UUID
     template: Literal["general", "code_security", "document_process"]
     content: str = Field(min_length=1, max_length=100000)
+    credential_id: uuid.UUID | None = None
     dry_run: bool = False

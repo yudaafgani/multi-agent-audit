@@ -15,6 +15,7 @@ class AuditRun(SQLModel, table=True):
     template: str = Field(max_length=50)
     content: str = Field(sa_column=Column(Text, nullable=False))
     status: str = Field(default="queued", max_length=32)
+    credential_id: uuid.UUID | None = Field(default=None)
     report: dict[str, Any] | None = Field(default=None, sa_column=Column(JSONB, nullable=True))
     transcript: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSONB, nullable=True))
     summary_embedding: list[float] | None = Field(default=None, sa_column=Column(Vector(1024), nullable=True))
@@ -58,4 +59,15 @@ class AuditApproval(SQLModel, table=True):
     target_id: str = Field(sa_column=Column(Text, nullable=False))
     decision: str = Field(max_length=20)
     note: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class AuditProviderCredential(SQLModel, table=True):
+    __tablename__ = "audit_provider_credentials"
+
+    id: uuid.UUID = Field(primary_key=True, default_factory=uuid.uuid4)
+    run_id: uuid.UUID
+    provider: str = Field(max_length=50)
+    base_url: str = Field(sa_column=Column(Text, nullable=False))
+    encrypted_key: str = Field(sa_column=Column(Text, nullable=False))
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

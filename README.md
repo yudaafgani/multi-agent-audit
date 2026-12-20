@@ -26,6 +26,9 @@ Create these secrets in Studio Secrets Manager and bind them to the worker envir
 - `mistral_api_key` → `MISTRAL_API_KEY`
 - `openai_api_key` → `OPENAI_API_KEY`
 - `anthropic_api_key` → `ANTHROPIC_API_KEY`
+- `audit_encryption_key` → `AUDIT_ENCRYPTION_KEY` (base64url-encoded 32-byte key for per-run credential encryption)
+
+Set `AUDIT_ALLOWED_BASE_URLS` to a comma-separated HTTPS origin allowlist for custom provider base URLs. Per-run keys are encrypted before storage and only their credential ID is sent to the workflow.
 
 Model IDs and provider base URLs have defaults in `packages/py/env/src/env/audit.py` and can be overridden with environment variables declared in `.env.example`.
 

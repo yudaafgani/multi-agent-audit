@@ -2204,6 +2204,7 @@ name = "utils"
 version = "0.1.0"
 source = { editable = "packages/py/utils" }
 dependencies = [
+    { name = "cryptography" },
     { name = "env" },
     { name = "mistralai" },
     { name = "opentelemetry-api" },
@@ -2214,6 +2215,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=42.0.0" },
     { name = "env", editable = "packages/py/env" },
     { name = "mistralai", specifier = ">=3.6.0" },
     { name = "opentelemetry-api", specifier = ">=1.45.2" },
